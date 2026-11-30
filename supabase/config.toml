@@ -1,0 +1,56 @@
+# Supabase local stack (`supabase start`). Only the settings Sila relies on are listed;
+# everything else uses Supabase CLI defaults.
+project_id = "sila"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000", "app.sila.connect://auth-callback"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.rate_limit]
+sms_sent = 30
+token_verifications = 30
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+template = "رمز صِلَة: {{ .Code }} · Your Sila code: {{ .Code }}"
+max_frequency = "60s"
+
+# Test numbers for local development and Playwright (never enabled in production).
+[auth.sms.test_otp]
+201000000001 = "123456"
+201000000002 = "123456"
+201000000003 = "123456"
+201099999999 = "123456"
+
+[auth.external.google]
+enabled = false
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
+
+[auth.external.apple]
+enabled = false
+client_id = "env(APPLE_CLIENT_ID)"
+secret = "env(APPLE_CLIENT_SECRET)"
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
