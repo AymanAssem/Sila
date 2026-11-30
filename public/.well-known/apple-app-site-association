@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.app.sila.connect"],
+        "components": [
+          { "/": "/ar/invite*" },
+          { "/": "/en/invite*" },
+          { "/": "/ar/relate*" },
+          { "/": "/en/relate*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["TEAMID.app.sila.connect"] }
+}

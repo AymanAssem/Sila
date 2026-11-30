@@ -1,0 +1,7 @@
+out
+.next
+android
+ios
+pnpm-lock.yaml
+supabase/seed.sql
+docs/KINSHIP_TABLE.md

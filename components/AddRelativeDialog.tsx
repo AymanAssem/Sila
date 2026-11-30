@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Chip, Dialog, Field, Input, Segmented, Select } from "./ui";
 import { useAction, useMe } from "@/lib/hooks";
@@ -20,14 +20,12 @@ const GENDERED: Partial<Record<Relation, Gender>> = {
   daughter: "female",
 };
 
-export function AddRelativeDialog({
-  open,
+function AddRelativeForm({
   onClose,
   anchorId,
   candidates,
   onAdded,
 }: {
-  open: boolean;
   onClose: () => void;
   anchorId?: string;
   candidates: Person[];
@@ -46,14 +44,6 @@ export function AddRelativeDialog({
   const [year, setYear] = useState("");
   const [minor, setMinor] = useState(false);
 
-  useEffect(() => {
-    if (open) {
-      setAnchor(anchorId ?? me?.id ?? "");
-      setName("");
-      setYear("");
-      setMinor(false);
-    }
-  }, [open, anchorId, me?.id]);
 
   const isChild = relation === "son" || relation === "daughter";
   const submit = (e: React.FormEvent) => {
@@ -84,7 +74,6 @@ export function AddRelativeDialog({
   );
 
   return (
-    <Dialog open={open} onClose={onClose} title={t("title")}>
       <form onSubmit={submit} className="space-y-4">
         <Field label={t("relativeOf")} htmlFor="anchor">
           <Select id="anchor" value={anchor} onChange={(e) => setAnchor(e.target.value)}>
@@ -139,6 +128,20 @@ export function AddRelativeDialog({
           </Button>
         </div>
       </form>
+  );
+}
+
+export function AddRelativeDialog(props: {
+  open: boolean;
+  onClose: () => void;
+  anchorId?: string;
+  candidates: Person[];
+  onAdded?: (p: Person) => void;
+}) {
+  const t = useTranslations("add");
+  return (
+    <Dialog open={props.open} onClose={props.onClose} title={t("title")}>
+      {props.open && <AddRelativeForm onClose={props.onClose} anchorId={props.anchorId} candidates={props.candidates} onAdded={props.onAdded} />}
     </Dialog>
   );
 }

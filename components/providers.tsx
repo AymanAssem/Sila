@@ -2,7 +2,8 @@
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, AlertCircle } from "lucide-react";
-import { registerServiceWorker } from "@/lib/platform";
+import { useRouter } from "next/navigation";
+import { listenDeepLinks, registerServiceWorker } from "@/lib/platform";
 import { tick } from "@/lib/demo/store";
 
 type Toast = { id: number; text: string; tone: "ok" | "error" };
@@ -44,6 +45,13 @@ export function Providers({ locale, messages, children }: { locale: string; mess
       localStorage.setItem("sila.lang", locale);
     } catch {}
   }, [locale]);
+
+  const router = useRouter();
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    listenDeepLinks((path) => router.push(path)).then((s) => (stop = s));
+    return () => stop?.();
+  }, [router]);
 
   useEffect(() => {
     registerServiceWorker();

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Bell,
@@ -55,25 +55,21 @@ function MeInner() {
   const toast = useToast();
   const router = useRouter();
   const href = useHref();
-  const [theme, setTheme] = useState<Theme>("system");
-  const [name, setName] = useState("");
-  const [city, setCity] = useState("");
-  const [contacts, setContacts] = useState({ phone: "", whatsapp: "", email: "" });
+  // AppShell renders this only on the client once the profile exists, so lazy init is safe.
+  const [theme, setTheme] = useState<Theme>(() => {
+    const s = storage.get("sila.theme");
+    return s === "light" || s === "dark" ? s : "system";
+  });
+  const [name, setName] = useState(() => person?.displayName ?? "");
+  const [city, setCity] = useState(() => person?.city ?? "");
+  const [contacts, setContacts] = useState(() => ({
+    phone: account?.contacts.phone ?? "",
+    whatsapp: account?.contacts.whatsapp ?? "",
+    email: account?.contacts.email ?? "",
+  }));
   const [deleting, setDeleting] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [otp, setOtp] = useState("");
-
-  useEffect(() => {
-    const s = storage.get("sila.theme");
-    setTheme(s === "light" || s === "dark" ? s : "system");
-  }, []);
-  useEffect(() => {
-    if (person) {
-      setName(person.displayName);
-      setCity(person.city ?? "");
-    }
-    if (account) setContacts({ phone: account.contacts.phone ?? "", whatsapp: account.contacts.whatsapp ?? "", email: account.contacts.email ?? "" });
-  }, [person?.id, account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!w || !account || !person) return null;
 

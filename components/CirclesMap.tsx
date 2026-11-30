@@ -141,10 +141,10 @@ export function CirclesMap({ data, height = 460 }: { data: MapCircle[]; height?:
           <circle cx={cx - 8} cy={cy} r={13} fill="none" stroke="#3A7BFF" strokeWidth={5} />
           <circle cx={cx + 8} cy={cy} r={13} fill="none" stroke="#12B8AD" strokeWidth={5} />
           {nodes.map(({ p, x, y }, i) => (
-            <a key={p.id} href={href(`/person/?id=${p.id}`)} aria-label={p.displayName}>
+            <a key={p.id} href={href(`/person/?id=${p.id}`)}>
               <title>{p.displayName}</title>
               <circle cx={x} cy={y} r={21} fill={`url(#av${(p.id.length + i) % AVATAR.length})`} stroke="var(--surface)" strokeWidth={3} />
-              <text x={x} y={y + 5} textAnchor="middle" fontSize={13} fontWeight={800} fill="#fff" style={{ fontFamily: "var(--font-sans)" }}>
+              <text aria-hidden x={x} y={y + 5} textAnchor="middle" fontSize={13} fontWeight={800} fill="#fff" style={{ fontFamily: "var(--font-sans)" }}>
                 {initials(p.displayName)}
               </text>
             </a>

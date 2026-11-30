@@ -110,7 +110,7 @@ function ScanInner() {
     }
   };
 
-  const demo = IS_DEMO && w && accountId ? DEMO_ACCOUNTS.filter((d) => d.accountId !== accountId).slice(0, 8) : [];
+  const demo = IS_DEMO && w && accountId ? DEMO_ACCOUNTS.filter((d) => d.accountId !== accountId) : [];
 
   return (
     <>

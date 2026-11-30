@@ -160,7 +160,7 @@ function PersonInner() {
           )
         )}
 
-        {isMyPlaceholder && !p.isMinor && <InvitePanel w={w} me={accountId} personId={p.id} name={p.displayName} fromName={me.displayName} />}
+        {isMyPlaceholder && !p.isMinor && <InvitePanel w={w} personId={p.id} name={p.displayName} fromName={me.displayName} />}
 
         {!isMe && (
           <Card>
@@ -318,7 +318,7 @@ function LinkRow({ r, w, me, personId, trLabel }: { r: Relationship; w: World; m
   );
 }
 
-function InvitePanel({ w, me, personId, name, fromName }: { w: World; me: string; personId: string; name: string; fromName: string }) {
+function InvitePanel({ w, personId, name, fromName }: { w: World; personId: string; name: string; fromName: string }) {
   const t = useTranslations("person");
   const tc = useTranslations("common");
   const locale = useLocale() as Language;

@@ -39,6 +39,15 @@ export const storage = {
 
 /** Returns "shared" | "copied" | "failed". */
 export async function share(text: string, url?: string): Promise<"shared" | "copied" | "failed"> {
+  if (isNative()) {
+    try {
+      const { Share } = await import("@capacitor/share");
+      await Share.share({ text, url, dialogTitle: "Sila" });
+      return "shared";
+    } catch {
+      return "failed";
+    }
+  }
   try {
     if (typeof navigator !== "undefined" && navigator.share) {
       await navigator.share({ text, url });
@@ -119,4 +128,32 @@ export function downloadJson(filename: string, data: unknown) {
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Native: invite/relate links (App Links / Universal Links) open inside the app. */
+export async function listenDeepLinks(navigate: (path: string) => void) {
+  if (!isNative()) return () => {};
+  const { App } = await import("@capacitor/app");
+  const handle = await App.addListener("appUrlOpen", ({ url }) => {
+    try {
+      const u = new URL(url);
+      navigate(u.pathname + u.search);
+    } catch {
+      /* ignore malformed links */
+    }
+  });
+  return () => handle.remove();
+}
+
+/** Native push: asks permission and returns the FCM token to store in push_tokens. */
+export async function registerNativePush(): Promise<string | null> {
+  if (!isNative()) return null;
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  const perm = await PushNotifications.requestPermissions();
+  if (perm.receive !== "granted") return null;
+  return new Promise((resolve) => {
+    PushNotifications.addListener("registration", (t) => resolve(t.value));
+    PushNotifications.addListener("registrationError", () => resolve(null));
+    PushNotifications.register();
+  });
 }

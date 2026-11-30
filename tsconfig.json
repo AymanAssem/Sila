@@ -41,6 +41,7 @@
     "scripts",
     "out",
     "android",
-    "ios"
+    "ios",
+    "supabase/functions"
   ]
 }

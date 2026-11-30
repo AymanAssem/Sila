@@ -2,7 +2,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Lock, ShieldCheck, Users, UsersRound, Plus, Trash2 } from "lucide-react";
 import { Wordmark } from "../ui/Logo";
@@ -72,7 +71,6 @@ export default function OnboardingScreen() {
     if (ready && !account) router.replace(href("/signin/"));
   }, [ready, account, router, href]);
   const form = useForm<ProfileForm>({
-    resolver: zodResolver(profileSchema),
     defaultValues: { displayName: "", gender: "male", birthYear: "", city: "", adult: false as unknown as true },
   });
   // A claimed invite already created the person: prefill it, but still ask for the 18+ confirmation.
@@ -87,7 +85,12 @@ export default function OnboardingScreen() {
   const gender = form.watch("gender");
 
   const submitProfile = form.handleSubmit((v) => {
-    const parsed = profileSchema.parse(v);
+    const res = profileSchema.safeParse(v);
+    if (!res.success) {
+      for (const issue of res.error.issues) form.setError(issue.path[0] as keyof ProfileForm, { message: issue.message });
+      return;
+    }
+    const parsed = res.data;
     const ok = run((w, me) =>
       completeOnboarding(w, me, {
         displayName: parsed.displayName,

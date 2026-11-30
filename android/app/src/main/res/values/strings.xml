@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sila</string>
+    <string name="title_activity_main">Sila</string>
+    <string name="package_name">app.sila.connect</string>
+    <string name="custom_url_scheme">app.sila.connect</string>
+</resources>
