@@ -81,11 +81,14 @@ begin
   -- My inviter (who wrote my row into their tree) stays visible.
   if exists (select 1 from people where id = my_person and created_by = t.account_id) then return true; end if;
 
-  -- A pending or confirmed link between us: you can see who is asking.
+  -- A pending or confirmed link between this person and me, or someone I speak for
+  -- (my own row or a placeholder I created): you can see who is asking / who you confirmed.
   if exists (
     select 1 from relationships r
+      join people o on o.id = case when r.person_a = target then r.person_b else r.person_a end
      where r.status <> 'declined'
-       and ((r.person_a = my_person and r.person_b = target) or (r.person_b = my_person and r.person_a = target))
+       and target in (r.person_a, r.person_b)
+       and coalesce(o.account_id, o.created_by) = me
   ) then return true; end if;
 
   -- Answers to my favors (except "not me"), and requesters of favors shared with me.

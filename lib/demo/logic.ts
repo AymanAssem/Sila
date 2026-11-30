@@ -163,13 +163,14 @@ export function canSeePerson(w: World, viewer: string, personId: string): boolea
   if (!myPerson) return false;
   // Whoever wrote my person row into their tree (my inviter) stays visible to me.
   if (getPerson(w, myPerson)?.createdBy === p.accountId) return true;
-  // A pending or confirmed link between us: you can see who is asking.
+  // A pending or confirmed link between this person and me, or someone I speak for
+  // (my own row or a placeholder I created): you can see who is asking / who you confirmed.
   if (
-    w.relationships.some(
-      (r) =>
-        r.status !== "declined" &&
-        ((r.personA === myPerson && r.personB === personId) || (r.personB === myPerson && r.personA === personId)),
-    )
+    w.relationships.some((r) => {
+      if (r.status === "declined" || (r.personA !== personId && r.personB !== personId)) return false;
+      const other = getPerson(w, r.personA === personId ? r.personB : r.personA);
+      return !!other && ownerOf(other) === viewer;
+    })
   )
     return true;
   // People who answered my favors, and requesters of favors shared with me.

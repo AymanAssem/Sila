@@ -76,7 +76,7 @@ declare
   new_id uuid;
   g gender;
   t rel_type;
-  kind circle_kind;
+  ck circle_kind;
   x uuid;
   anchor_gender gender;
 begin
@@ -133,9 +133,9 @@ begin
     end if;
   end if;
 
-  kind := case when t in ('parent', 'sibling', 'spouse') then 'family' when t = 'friend' then 'friends' else 'work' end;
+  ck := case when t in ('parent', 'sibling', 'spouse') then 'family' when t = 'friend' then 'friends' else 'work' end;
   insert into circle_members (circle_id, person_id)
-  select c.id, new_id from circles c where c.owner = me and c.kind = kind limit 1
+  select c.id, new_id from circles c where c.owner = me and c.kind = ck limit 1
   on conflict do nothing;
   return new_id;
 end $$;

@@ -4,7 +4,8 @@
 create policy accounts_select on accounts for select to authenticated using (id = auth.uid());
 create policy accounts_update on accounts for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 -- Columns that must only change through RPCs:
-revoke update (person_id, is_adult_confirmed, qr_token, qr_rotated_at) on accounts from authenticated;
+revoke update on accounts from authenticated, anon;
+grant update (language, privacy, notify) on accounts to authenticated;
 
 -- people
 create policy people_select on people for select to authenticated using (can_see_person(id));
@@ -15,7 +16,8 @@ create policy people_update on people for update to authenticated
   with check ((account_id is null and created_by = auth.uid()) or account_id = auth.uid());
 create policy people_delete on people for delete to authenticated
   using (account_id is null and created_by = auth.uid());
-revoke update (account_id, created_by) on people from authenticated;
+revoke update on people from authenticated, anon;
+grant update (display_name, gender, birth_year, is_deceased, city, photo_path) on people to authenticated;
 
 -- private_contacts: owner only. Others get a single channel through get_revealed_contact().
 create policy contacts_all on private_contacts for all to authenticated
@@ -39,6 +41,7 @@ create policy rel_delete on relationships for delete to authenticated using (
   auth.uid() in (owner_of(person_a), owner_of(person_b), proposed_by)
 );
 -- No update policy: respond_relationship() / hide_relationship() only.
+revoke update on relationships from authenticated, anon;
 
 -- circles / circle_members: owner
 create policy circles_all on circles for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
@@ -70,7 +73,8 @@ create policy favors_select on favors for select to authenticated using (
 );
 create policy favors_update on favors for update to authenticated
   using (requester = auth.uid()) with check (requester = auth.uid() and status in ('open', 'cancelled'));
-revoke update (helper, requester, request_id, expires_at, max_degree) on favors from authenticated;
+revoke update on favors from authenticated, anon;
+grant update (status) on favors to authenticated;
 
 create policy favor_circles_select on favor_circles for select to authenticated
   using (is_favor_requester(favor_id));

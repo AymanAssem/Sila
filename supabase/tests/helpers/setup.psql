@@ -1,0 +1,22 @@
+-- Shared helpers for pgTAP tests. Seed ids are md5-derived from the demo keys (scripts/gen-seed.mts).
+set local search_path = public, extensions;
+create or replace function pg_temp.sid(key text) returns uuid language sql immutable as $$
+  select (substr(h, 1, 8) || '-' || substr(h, 9, 4) || '-4' || substr(h, 14, 3) || '-a' || substr(h, 18, 3) || '-' || substr(h, 21, 12))::uuid
+    from (select md5('sila:' || key) h) x
+$$;
+create or replace function pg_temp.acc(k text) returns uuid language sql immutable as $$ select pg_temp.sid('acc_' || k) $$;
+create or replace function pg_temp.per(k text) returns uuid language sql immutable as $$ select pg_temp.sid('p_' || k) $$;
+-- Act as a signed-in user (pass null to act as anon).
+create or replace function pg_temp.login(k text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    case when k is null then '{}' else json_build_object('sub', pg_temp.acc(k), 'role', 'authenticated',
+      'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text end, true);
+  execute case when k is null then 'set local role anon' else 'set local role authenticated' end;
+end $$;
+create or replace function pg_temp.logout() returns void language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
