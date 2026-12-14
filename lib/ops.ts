@@ -136,13 +136,29 @@ export const removePlaceholder = op(
   },
 );
 
+const QR_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Returns the current QR token, rotating it first when it is more than a day old. */
 export const rotateQr = op(
   "rotateQr",
   (w, me) => L.rotateQrIfStale(w, me),
-  () => rpc<string>("rotate_qr"),
+  async () => {
+    const id = await myId();
+    const res = check(await supabase().from("accounts").select("qr_token, qr_rotated_at").eq("id", id).single());
+    const row = res.data as { qr_token: string; qr_rotated_at: string };
+    if (Date.now() - Date.parse(row.qr_rotated_at) <= QR_MAX_AGE_MS) return row.qr_token;
+    return rpc<string>("rotate_qr");
+  },
 );
 
 // ---------------------------------------------------------------- relationships
+
+/** Returns the new person's id. */
+export const addRelative = op(
+  "addRelative",
+  (w, me, input: L.AddRelativeInput) => L.addRelative(w, me, input).id,
+  (input) => api.addRelative(input.anchorPersonId, input.relation, input.displayName, input.gender, input.birthYear ?? null, input.isMinor ?? false),
+);
 
 export const respondRelationship = op(
   "respondRelationship",
@@ -167,6 +183,13 @@ export const removeRelationship = op(
 );
 
 // ---------------------------------------------------------------- favors
+
+/** Returns the favor's id. Sending twice with the same requestId creates one favor. */
+export const createFavor = op(
+  "createFavor",
+  (w, me, input: L.CreateFavorInput) => L.createFavor(w, me, input).id,
+  (input) => api.createFavor({ ...input, city: input.city ?? undefined }),
+);
 
 export const answerFavor = op(
   "answerFavor",
@@ -225,6 +248,13 @@ export const createInvite = op(
   "createInvite",
   (w, me, personId: string, phone?: string) => L.createInvite(w, me, personId, phone).code,
   async (personId, phone) => (await api.createInvite(personId, phone)).code,
+);
+
+/** Returns the id of the person the invite was for, now linked to the signed-in user. */
+export const claimInvite = op(
+  "claimInvite",
+  (w, me, code: string) => L.claimInvite(w, me, code).id,
+  (code) => api.claimInvite(code),
 );
 
 // ---------------------------------------------------------------- safety & notifications

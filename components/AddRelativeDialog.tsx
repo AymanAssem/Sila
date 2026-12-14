@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Chip, Dialog, Field, Input, Segmented, Select } from "./ui";
-import { useAction, useMe } from "@/lib/hooks";
+import { currentWorld, useMe, useOp } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
 import { useToast } from "./providers";
-import { getWorld } from "@/lib/demo/store";
-import { addRelative, canSeePerson, type Relation } from "@/lib/demo/logic";
+import { canSeePerson, getPerson, type Relation } from "@/lib/demo/logic";
 import type { Gender, Person } from "@/lib/model";
 
 const RELATIONS: Relation[] = ["father", "mother", "brother", "sister", "husband", "wife", "son", "daughter", "friend", "colleague"];
@@ -34,7 +34,7 @@ function AddRelativeForm({
   const t = useTranslations("add");
   const tr = useTranslations("relation");
   const tc = useTranslations("common");
-  const run = useAction();
+  const run = useOp();
   const toast = useToast();
   const { w, accountId, person: me } = useMe();
   const [anchor, setAnchor] = useState(anchorId ?? me?.id ?? "");
@@ -46,23 +46,23 @@ function AddRelativeForm({
 
 
   const isChild = relation === "son" || relation === "daughter";
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const by = year ? Number(year) : null;
-    const p = run(
-      (d, acc) =>
-        addRelative(d, acc, {
-          anchorPersonId: anchor,
-          relation,
-          displayName: name,
-          gender: GENDERED[relation] ?? gender,
-          birthYear: by && by > 1880 ? by : null,
-          isMinor: isChild && minor,
-        }),
-      undefined,
-    );
-    if (p) {
-      const pending = getWorld()?.relationships.some((r) => (r.personA === p.id || r.personB === p.id) && r.status === "pending");
+    const res = await run(ops.addRelative, [
+      {
+        anchorPersonId: anchor,
+        relation,
+        displayName: name,
+        gender: GENDERED[relation] ?? gender,
+        birthYear: by && by > 1880 ? by : null,
+        isMinor: isChild && minor,
+      },
+    ]);
+    const after = currentWorld();
+    const p = res.ok && after ? getPerson(after, res.value) : undefined;
+    if (p && after) {
+      const pending = after.relationships.some((r) => (r.personA === p.id || r.personB === p.id) && r.status === "pending");
       toast(t(pending ? "addedPending" : "added", { name: p.displayName }));
       onAdded?.(p);
       onClose();

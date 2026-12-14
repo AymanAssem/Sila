@@ -6,7 +6,8 @@ import { Camera, CameraOff, QrCode, RefreshCw } from "lucide-react";
 import QRCode from "qrcode";
 import { AppShell } from "../AppShell";
 import { Avatar, Button, Card, CardHeader, Input, Notice, PageHeader } from "../ui";
-import { useAction, useHref, useMe } from "@/lib/hooks";
+import { useHref, useMe, useOp } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
 import * as L from "@/lib/demo/logic";
 import { canScanQr, createWebDetector } from "@/lib/platform";
 import { siteOrigin, IS_DEMO } from "@/lib/config";
@@ -33,12 +34,12 @@ function tokenFrom(raw: string): string {
 export function MyQr() {
   const t = useTranslations("scan");
   const locale = useLocale();
-  const run = useAction();
+  const run = useOp();
   const { account } = useMe();
   const [src, setSrc] = useState("");
   const token = account?.qrToken;
   useEffect(() => {
-    run((d, m) => L.rotateQrIfStale(d, m));
+    void run(ops.rotateQr, []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

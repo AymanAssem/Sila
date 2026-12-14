@@ -7,7 +7,8 @@ import { QrCode, Waypoints, UserPlus, SearchX } from "lucide-react";
 import { AppShell } from "../AppShell";
 import { Avatar, Button, Card, EmptyState, Input, LinkButtonClass, PageHeader } from "../ui";
 import { KinshipBlock, PathChain, KinshipText } from "../shared";
-import { useAction, useHref, useMe } from "@/lib/hooks";
+import { useHref, useMe, useOp } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
 import * as L from "@/lib/demo/logic";
 import { storage } from "@/lib/platform";
 
@@ -26,7 +27,7 @@ function RelateInner() {
   const params = useSearchParams();
   const router = useRouter();
   const href = useHref();
-  const run = useAction();
+  const run = useOp();
   const { w, accountId, person: me } = useMe();
   const [q, setQ] = useState("");
   const token = params.get("token");
@@ -127,7 +128,7 @@ function RelateInner() {
               <Button
                 className="mt-5"
                 icon={<UserPlus className="size-5" />}
-                onClick={() => run((d, m) => L.setCircleMember(d, m, family.id, target, true))}
+                onClick={() => void run(ops.setCircleMember, [family.id, target, true])}
               >
                 {t("addToTree")}
               </Button>

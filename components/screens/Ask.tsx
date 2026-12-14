@@ -6,8 +6,9 @@ import { AlertTriangle, HandHeart, Phone, Siren, Users } from "lucide-react";
 import { AppShell } from "../AppShell";
 import { Button, Card, Chip, Field, Input, Notice, PageHeader, Segmented, Textarea } from "../ui";
 import { useCircleName } from "../shared";
-import { useAction, useHref, useMe } from "@/lib/hooks";
-import { createFavor, favorAudience, uid } from "@/lib/demo/logic";
+import { useHref, useMe, useOp } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
+import { favorAudience, uid } from "@/lib/demo/logic";
 import { detectSensitive } from "@/lib/validation/sensitive";
 import { favorSchema } from "@/lib/validation/schemas";
 import type { FavorCategory } from "@/lib/model";
@@ -29,7 +30,7 @@ function AskInner() {
   const tex = useTranslations("expiry");
   const te = useTranslations("errors");
   const { w, accountId } = useMe();
-  const run = useAction();
+  const run = useOp();
   const router = useRouter();
   const href = useHref();
   const circleName = useCircleName();
@@ -52,7 +53,7 @@ function AskInner() {
   const sensitive = detectSensitive(body);
   const openCount = w.favors.filter((f) => f.requester === accountId && f.status === "open").length;
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = favorSchema.safeParse({ body, category, city, maxDegree: degree === "2" ? 2 : 1, circleIds, expiresIn });
     if (!parsed.success) {
@@ -65,8 +66,8 @@ function AskInner() {
       return;
     }
     setError(null);
-    const f = run((d, me) => createFavor(d, me, { ...parsed.data, maxDegree: parsed.data.maxDegree as 1 | 2, requestId: requestId.current }), t("sent"));
-    if (f) router.push(href(`/favor/?id=${f.id}`));
+    const res = await run(ops.createFavor, [{ ...parsed.data, maxDegree: parsed.data.maxDegree as 1 | 2, requestId: requestId.current }], t("sent"));
+    if (res.ok) router.push(href(`/favor/?id=${res.value}`));
   };
 
   return (

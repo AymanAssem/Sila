@@ -14,6 +14,11 @@ const { act } = demoStore;
 /** Demo mode reads the browser World; with Supabase configured, the user's real rows. */
 const store = IS_DEMO ? demoStore : remoteStore;
 
+/** The active backend's World right now, outside React's render (e.g. just after an operation). */
+export function currentWorld(): World | null {
+  return store.getWorld();
+}
+
 export function useWorld(): World | null {
   return useSyncExternalStore(store.subscribe, store.getWorld, store.getServerWorld);
 }
