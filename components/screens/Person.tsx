@@ -26,7 +26,8 @@ import { AppShell } from "../AppShell";
 import { Avatar, Button, Card, CardHeader, Chip, Dialog, EmptyState, LinkButtonClass, Notice, Select, StatusBadge, Textarea } from "../ui";
 import { KinshipBlock, useCircleName } from "../shared";
 import { useToast } from "../providers";
-import { useAction, useHref, useMe, useRelTime } from "@/lib/hooks";
+import { useHref, useMe, useOp, useRelTime } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
 import * as L from "@/lib/demo/logic";
 import { copyText, mailtoLink, openExternal, share, smsLink, telLink, whatsappLink } from "@/lib/platform";
 import { siteOrigin } from "@/lib/config";
@@ -48,7 +49,7 @@ function PersonInner() {
   const { w, accountId, person: me } = useMe();
   const href = useHref();
   const router = useRouter();
-  const run = useAction();
+  const run = useOp();
   const circleName = useCircleName();
   const rel = useRelTime();
   const [reporting, setReporting] = useState(false);
@@ -78,7 +79,7 @@ function PersonInner() {
   );
 
   const handoff = (url: string) => {
-    run((d, m) => L.logContact(d, m, p.id));
+    void run(ops.logContact, [p.id]);
     openExternal(url);
   };
 
@@ -167,7 +168,7 @@ function PersonInner() {
             <CardHeader icon={<Link2 className="size-5" />} title={t("circles")} />
             <div className="flex flex-wrap gap-2">
               {myCircles.map((c) => (
-                <Chip key={c.id} selected={inCircle(c.id)} onClick={() => run((d, m) => L.setCircleMember(d, m, c.id, p.id, !inCircle(c.id)))}>
+                <Chip key={c.id} selected={inCircle(c.id)} onClick={() => void run(ops.setCircleMember, [c.id, p.id, !inCircle(c.id)])}>
                   {circleName(c)}
                 </Chip>
               ))}
@@ -185,7 +186,7 @@ function PersonInner() {
                 value={reminder?.everyDays ?? 0}
                 onChange={(e) => {
                   const v = Number(e.target.value) as 0 | 7 | 14 | 30 | 60 | 90;
-                  run((d, m) => L.setReminder(d, m, p.id, v || null), tc("saved"));
+                  void run(ops.setReminder, [p.id, v || null], tc("saved"));
                 }}
               >
                 <option value={0}>{t("remindOff")}</option>
@@ -198,7 +199,7 @@ function PersonInner() {
               {reminder && (
                 <>
                   <span className="text-sm text-ink-2">{t("remindNext", { date: reminder.nextDue })}</span>
-                  <Button variant="secondary" size="sm" icon={<CheckCircle2 className="size-4" />} onClick={() => run((d, m) => L.logContact(d, m, p.id), tc("saved"))}>
+                  <Button variant="secondary" size="sm" icon={<CheckCircle2 className="size-4" />} onClick={() => void run(ops.logContact, [p.id], tc("saved"))}>
                     {t("logContact")}
                   </Button>
                 </>
@@ -211,7 +212,7 @@ function PersonInner() {
           <CardHeader icon={<CalendarHeart className="size-5" />} title={t("moment")} />
           <div className="flex flex-wrap gap-2">
             {(["birth", "marriage", "passing"] as const).map((k) => (
-              <Button key={k} variant="outline" size="sm" onClick={() => run((d, m) => L.postMoment(d, m, k, p.id), t("momentPosted"))}>
+              <Button key={k} variant="outline" size="sm" onClick={() => void run(ops.postMoment, [k, p.id], t("momentPosted"))}>
                 {t(`moment${k[0].toUpperCase()}${k.slice(1)}` as "momentBirth")}
               </Button>
             ))}
@@ -239,10 +240,10 @@ function PersonInner() {
                   size="sm"
                   icon={<Trash2 className="size-4" />}
                   onClick={() => {
-                    if (confirm(t("removePerson"))) {
-                      run((d, m) => L.removePlaceholder(d, m, p.id));
-                      router.push(href("/tree/"));
-                    }
+                    if (confirm(t("removePerson")))
+                      void run(ops.removePlaceholder, [p.id]).then((res) => {
+                        if (res.ok) router.push(href("/tree/"));
+                      });
                   }}
                 >
                   {t("removePerson")}
@@ -254,7 +255,7 @@ function PersonInner() {
                     variant="dangerSoft"
                     size="sm"
                     icon={<Ban className="size-4" />}
-                    onClick={() => (blocked ? run((d, m) => L.unblock(d, m, p.accountId!)) : confirm(t("block")) && run((d, m) => L.block(d, m, p.accountId!), t("blocked")))}
+                    onClick={() => (blocked ? void run(ops.unblock, [p.accountId!]) : confirm(t("block")) && void run(ops.block, [p.accountId!], t("blocked")))}
                   >
                     {blocked ? t("unblock") : t("block")}
                   </Button>
@@ -271,9 +272,9 @@ function PersonInner() {
       <Dialog open={reporting} onClose={() => setReporting(false)} title={t("report")}>
         <form
           className="space-y-3"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (run((d, m) => L.report(d, m, { targetAccount: p.accountId ?? undefined, reason }), t("reported")) !== undefined) {
+            if ((await run(ops.report, [{ targetAccount: p.accountId ?? undefined, reason }], t("reported"))).ok) {
               setReporting(false);
               setReason("");
             }
@@ -292,7 +293,7 @@ function PersonInner() {
 function LinkRow({ r, w, me, personId, trLabel }: { r: Relationship; w: World; me: string; personId: string; trLabel: string }) {
   const t = useTranslations("person");
   const href = useHref();
-  const run = useAction();
+  const run = useOp();
   const otherId = r.personA === personId ? r.personB : r.personA;
   const other = L.getPerson(w, otherId);
   const visible = other && L.canSeePerson(w, me, otherId);
@@ -308,10 +309,10 @@ function LinkRow({ r, w, me, personId, trLabel }: { r: Relationship; w: World; m
           {t("confirmLink")}
         </Link>
       )}
-      <Button variant="ghost" size="sm" aria-label={t("hide")} title={t("hide")} onClick={() => run((d, m) => L.hideRelationship(d, m, r.id))}>
+      <Button variant="ghost" size="sm" aria-label={t("hide")} title={t("hide")} onClick={() => void run(ops.hideRelationship, [r.id])}>
         <EyeOff className="size-4" />
       </Button>
-      <Button variant="ghost" size="sm" aria-label={t("removeLink")} title={t("removeLink")} onClick={() => confirm(t("removeLink")) && run((d, m) => L.removeRelationship(d, m, r.id))}>
+      <Button variant="ghost" size="sm" aria-label={t("removeLink")} title={t("removeLink")} onClick={() => confirm(t("removeLink")) && void run(ops.removeRelationship, [r.id])}>
         <Trash2 className="size-4" />
       </Button>
     </li>
@@ -322,7 +323,7 @@ function InvitePanel({ w, personId, name, fromName }: { w: World; personId: stri
   const t = useTranslations("person");
   const tc = useTranslations("common");
   const locale = useLocale() as Language;
-  const run = useAction();
+  const run = useOp();
   const toast = useToast();
   const inv = w.invites.find((i) => i.personId === personId && !i.usedAt && i.expiresAt > new Date().toISOString());
   const url = inv ? L.inviteUrl(inv.code, locale, siteOrigin()) : "";
@@ -335,7 +336,7 @@ function InvitePanel({ w, personId, name, fromName }: { w: World; personId: stri
     <Card id="invite">
       <CardHeader icon={<UserPlus className="size-5" />} title={t("invite")} desc={t("inviteDesc", { name })} />
       {!inv ? (
-        <Button icon={<UserPlus className="size-5" />} onClick={() => run((d, m) => L.createInvite(d, m, personId))}>
+        <Button icon={<UserPlus className="size-5" />} onClick={() => void run(ops.createInvite, [personId, undefined])}>
           {t("invite")}
         </Button>
       ) : (

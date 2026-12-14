@@ -27,7 +27,8 @@ import { Avatar, Button, Card, CardHeader, Dialog, Field, Input, Notice, Segment
 import { PrivacyCards } from "./Onboarding";
 import { MyQr } from "./Scan";
 import { useToast } from "../providers";
-import { useAction, useHref, useMe } from "@/lib/hooks";
+import { useAction, useHref, useMe, useOp } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
 import * as L from "@/lib/demo/logic";
 import { DEMO_ACCOUNTS, DEMO_OTP } from "@/lib/demo/seed";
 import { resetDemo } from "@/lib/demo/store";
@@ -51,7 +52,9 @@ function MeInner() {
   const tp = useTranslations("person");
   const locale = useLocale();
   const { w, account, person } = useMe();
-  const run = useAction();
+  const run = useOp();
+  /** Demo-only account switcher; the real backend never runs it. */
+  const runDemo = useAction();
   const toast = useToast();
   const router = useRouter();
   const href = useHref();
@@ -103,7 +106,7 @@ function MeInner() {
             className="mt-5 grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
-              run((d, m) => L.updatePerson(d, m, person.id, { displayName: name, city: city || null }), tc("saved"));
+              void run(ops.updatePerson, [person.id, { displayName: name, city: city || null }], tc("saved"));
             }}
           >
             <Field label={to("name")} htmlFor="me-name">
@@ -121,7 +124,7 @@ function MeInner() {
         <section id="privacy" className="scroll-mt-24">
           <Card>
             <CardHeader icon={<ShieldCheck className="size-5" />} title={t("privacy")} desc={to("privacyDesc")} />
-            <PrivacyCards value={account.privacy} onChange={(p) => run((d, m) => L.updateSettings(d, m, { privacy: p }), tc("saved"))} />
+            <PrivacyCards value={account.privacy} onChange={(p) => void run(ops.updateSettings, [{ privacy: p }], tc("saved"))} />
           </Card>
         </section>
 
@@ -131,7 +134,7 @@ function MeInner() {
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
-              run((d, m) => L.updateSettings(d, m, { contacts }), tc("saved"));
+              void run(ops.updateSettings, [{ contacts }], tc("saved"));
             }}
           >
             {(["phone", "whatsapp", "email"] as const).map((k) => (
@@ -161,12 +164,12 @@ function MeInner() {
                   if (r === "unsupported") return toast(t("pushUnsupported"), "error");
                   if (r !== "granted") return;
                 }
-                run((d, m) => L.updateSettings(d, m, { notify: { ...account.notify, push: v } }));
+                void run(ops.updateSettings, [{ notify: { ...account.notify, push: v } }]);
               }}
             />
-            <Toggle label={t("notifFavors")} checked={account.notify.favors} onChange={(v) => run((d, m) => L.updateSettings(d, m, { notify: { ...account.notify, favors: v } }))} />
-            <Toggle label={t("notifReminders")} checked={account.notify.reminders} onChange={(v) => run((d, m) => L.updateSettings(d, m, { notify: { ...account.notify, reminders: v } }))} />
-            <Toggle label={t("notifMoments")} checked={account.notify.moments} onChange={(v) => run((d, m) => L.updateSettings(d, m, { notify: { ...account.notify, moments: v } }))} />
+            <Toggle label={t("notifFavors")} checked={account.notify.favors} onChange={(v) => void run(ops.updateSettings, [{ notify: { ...account.notify, favors: v } }])} />
+            <Toggle label={t("notifReminders")} checked={account.notify.reminders} onChange={(v) => void run(ops.updateSettings, [{ notify: { ...account.notify, reminders: v } }])} />
+            <Toggle label={t("notifMoments")} checked={account.notify.moments} onChange={(v) => void run(ops.updateSettings, [{ notify: { ...account.notify, moments: v } }])} />
           </div>
         </Card>
 
@@ -201,7 +204,7 @@ function MeInner() {
                   <li key={b.blocked} className="flex items-center gap-3 py-2">
                     <Avatar id={p?.id ?? b.blocked} name={p?.displayName ?? null} size={36} />
                     <span className="flex-1 font-semibold">{p?.displayName}</span>
-                    <Button size="sm" variant="outline" onClick={() => run((d, m) => L.unblock(d, m, b.blocked))}>
+                    <Button size="sm" variant="outline" onClick={() => void run(ops.unblock, [b.blocked])}>
                       {tp("unblock")}
                     </Button>
                   </li>
@@ -216,9 +219,9 @@ function MeInner() {
           <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => {
-                const data = run((d, m) => L.exportMyData(d, m));
-                if (data) downloadJson(`sila-export-${new Date().toISOString().slice(0, 10)}.json`, data);
+              onClick={async () => {
+                const res = await run(ops.exportMyData, []);
+                if (res.ok) downloadJson(`sila-export-${new Date().toISOString().slice(0, 10)}.json`, res.value);
               }}
               className="flex flex-col items-start gap-2 rounded-2xl border border-line p-4 text-start hover:bg-surface-2"
             >
@@ -244,7 +247,7 @@ function MeInner() {
                   type="button"
                   aria-pressed={d.accountId === account.id}
                   onClick={() => {
-                    run((x) => L.signIn(x, d.phone));
+                    runDemo((x) => L.signIn(x, d.phone));
                     router.push(href("/"));
                   }}
                   className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-2 pe-3 text-sm font-semibold hover:bg-surface-2 aria-pressed:border-primary aria-pressed:bg-primary/10"
@@ -287,8 +290,8 @@ function MeInner() {
           variant="outline"
           className="w-full"
           icon={<LogOut className="flip-rtl size-5" />}
-          onClick={() => {
-            run((d) => L.signOut(d));
+          onClick={async () => {
+            await run(ops.signOut, []);
             router.push(href("/welcome/"));
           }}
         >
@@ -310,8 +313,8 @@ function MeInner() {
             className="w-full"
             disabled={confirmText !== "DELETE" || otp !== DEMO_OTP}
             icon={<Trash2 className="size-4" />}
-            onClick={() => {
-              if (run((d, m) => L.deleteMyAccount(d, m), t("deleted")) !== undefined) router.push(href("/welcome/"));
+            onClick={async () => {
+              if ((await run(ops.deleteMyAccount, [], t("deleted"))).ok) router.push(href("/welcome/"));
             }}
           >
             {t("delete")}

@@ -9,7 +9,7 @@
  */
 import * as L from "./demo/logic";
 import { SilaError } from "./demo/logic";
-import type { Account, ContactChannel, FavorAnswerKind, Person, World } from "./model";
+import type { Account, ContactChannel, FavorAnswerKind, MomentKind, Person, World } from "./model";
 import { api, rpc, supabase } from "./supabase";
 
 export type Op<A extends unknown[], R> = {
@@ -212,6 +212,21 @@ export const logContact = op(
   (personId) => api.logContact(personId),
 );
 
+export const postMoment = op(
+  "postMoment",
+  (w, me, kind: MomentKind, personId: string) => L.postMoment(w, me, kind, personId).id,
+  (kind, personId) => api.postMoment(kind, personId),
+);
+
+// ---------------------------------------------------------------- invites
+
+/** Returns the invite code; an open invite for the same person is reused. */
+export const createInvite = op(
+  "createInvite",
+  (w, me, personId: string, phone?: string) => L.createInvite(w, me, personId, phone).code,
+  async (personId, phone) => (await api.createInvite(personId, phone)).code,
+);
+
 // ---------------------------------------------------------------- safety & notifications
 
 export const block = op(
@@ -257,5 +272,32 @@ export const markRead = op(
     let q = supabase().from("notifications").update({ read_at: new Date().toISOString() }).eq("account_id", accountId).is("read_at", null);
     if (id) q = q.eq("id", id);
     check(await q);
+  },
+);
+
+// ---------------------------------------------------------------- session & your data
+
+export const signOut = op(
+  "signOut",
+  (w) => L.signOut(w),
+  async () => {
+    check(await supabase().auth.signOut());
+  },
+);
+
+/** Returns everything the user may take with them (plan §5.5), as a plain object. */
+export const exportMyData = op(
+  "exportMyData",
+  (w, me) => L.exportMyData(w, me) as unknown,
+  () => api.exportMyData(),
+);
+
+/** The database requires a sign-in from the last 15 minutes (decision 13). */
+export const deleteMyAccount = op(
+  "deleteMyAccount",
+  (w, me) => L.deleteMyAccount(w, me),
+  async () => {
+    await api.deleteMyAccount();
+    await supabase().auth.signOut();
   },
 );
