@@ -131,14 +131,20 @@ test("create, rename and delete a circle", async ({ page }) => {
   await page.getByRole("dialog").getByPlaceholder("Circle name").fill("Book club");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const card = page.locator("div", { has: page.getByRole("heading", { name: "Book club" }) }).last();
-  await card.getByRole("button", { name: "Rename" }).click();
+  // The innermost block that holds both the circle's name and its buttons.
+  const circleRow = (name: string) =>
+    page
+      .locator("div")
+      .filter({ has: page.getByRole("heading", { name }) })
+      .filter({ has: page.getByRole("button", { name: "Rename" }) })
+      .last();
+  await circleRow("Book club").getByRole("button", { name: "Rename" }).click();
   await page.getByRole("dialog").getByRole("textbox").fill("Reading group");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Reading group" })).toBeVisible();
   page.once("dialog", (d) => d.accept());
-  await page.locator("div", { has: page.getByRole("heading", { name: "Reading group" }) }).last().getByRole("button", { name: "Delete" }).click();
+  await circleRow("Reading group").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("heading", { name: "Reading group" })).toHaveCount(0);
 });
 
