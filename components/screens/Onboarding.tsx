@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Lock, ShieldCheck, Users, UsersRound, Plus, Trash2 } from "lucide-react";
 import { Wordmark } from "../ui/Logo";
@@ -61,7 +61,7 @@ export default function OnboardingScreen() {
   const href = useHref();
   const run = useAction();
   const { ready, account, person } = useMe();
-  const [step, setStep] = useState(0);
+  const [stepState, setStep] = useState(0);
   const [privacy, setPrivacy] = useState<Privacy>("confirmed");
   const [father, setFather] = useState("");
   const [mother, setMother] = useState("");
@@ -73,16 +73,18 @@ export default function OnboardingScreen() {
   const form = useForm<ProfileForm>({
     defaultValues: { displayName: "", gender: "male", birthYear: "", city: "", adult: false as unknown as true },
   });
+  // Someone who already confirmed 18+ skips the profile step.
+  const step = stepState === 0 && account?.isAdultConfirmed ? 1 : stepState;
   // A claimed invite already created the person: prefill it, but still ask for the 18+ confirmation.
   useEffect(() => {
-    if (account?.isAdultConfirmed && step === 0) setStep(1);
-    else if (person && !form.getValues("displayName")) {
+    if (account?.isAdultConfirmed && stepState === 0) return;
+    if (person && !form.getValues("displayName")) {
       form.reset({ displayName: person.displayName, gender: person.gender, birthYear: person.birthYear ? String(person.birthYear) : "", city: person.city ?? "", adult: false as unknown as true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [person?.id, account?.isAdultConfirmed]);
 
-  const gender = form.watch("gender");
+  const gender = useWatch({ control: form.control, name: "gender" });
 
   const submitProfile = form.handleSubmit((v) => {
     const res = profileSchema.safeParse(v);
