@@ -9,7 +9,8 @@ import { Avatar, Button, Card, CardHeader, Dialog, EmptyState, Notice, Textarea,
 import { FavorStatusBadge } from "./Favors";
 import { KinshipText } from "../shared";
 import { useToast } from "../providers";
-import { useAction, useHref, useMe, useRelTime } from "@/lib/hooks";
+import { useHref, useMe, useOp, useRelTime, useRevealedContact } from "@/lib/hooks";
+import * as ops from "@/lib/ops";
 import * as L from "@/lib/demo/logic";
 import { mailtoLink, openExternal, share, telLink, whatsappLink } from "@/lib/platform";
 import { siteOrigin } from "@/lib/config";
@@ -32,11 +33,13 @@ function FavorInner() {
   const id = useSearchParams().get("id") ?? "";
   const { w, accountId } = useMe();
   const href = useHref();
-  const run = useAction();
+  const run = useOp();
   const toast = useToast();
   const rel = useRelTime();
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState("");
+  const revealId = (accountId && w?.reveals.find((r) => r.favorId === id && r.toAccount === accountId)?.id) || null;
+  const contact = useRevealedContact(revealId);
   if (!w || !accountId) return null;
   const f = w.favors.find((x) => x.id === id);
   if (!f || !L.canSeeFavor(w, accountId, f))
@@ -54,17 +57,16 @@ function FavorInner() {
   const recipients = w.favorRecipients.filter((r) => r.favorId === f.id).length;
   const helper = f.helper ? L.personOfAccount(w, f.helper) : null;
   const reveal = w.reveals.find((r) => r.favorId === f.id && r.toAccount === accountId);
-  const contact = reveal ? L.getRevealedContact(w, accountId, reveal.id) : null;
   const me = L.getAccount(w, accountId)!;
 
-  const answer = (a: FavorAnswerKind) => run((d, m) => L.answerFavor(d, m, f.id, a), t("answered"));
+  const answer = (a: FavorAnswerKind) => void run(ops.answerFavor, [f.id, a], t("answered"));
   const forward = async () => {
     const url = `${siteOrigin()}/${locale}/favor/?id=${f.id}`;
     const r = await share(t("forwardText", { body: f.body, url }), url);
     if (r === "copied") toast(tc("copied"));
   };
   const handoff = (url: string) => {
-    if (helper) run((d, m) => L.logContact(d, m, helper.id));
+    if (helper) void run(ops.logContact, [helper.id]);
     openExternal(url);
   };
 
@@ -108,7 +110,7 @@ function FavorInner() {
             <div className="flex flex-wrap gap-2">
               {contact.channel !== "email" && (
                 <Button variant="teal" icon={<Phone className="size-5" />} onClick={() => handoff(telLink(contact.value))}>
-                  {L.getAccount(w, reveal.fromAccount) ? contact.value : ""}
+                  {contact.value}
                 </Button>
               )}
               {contact.channel === "whatsapp" && (
@@ -151,7 +153,7 @@ function FavorInner() {
                       <span className="rounded-full bg-success-bg px-3 py-1 text-sm font-bold text-success">{t("chosen")}</span>
                     ) : (
                       f.status === "open" && (
-                        <Button size="sm" onClick={() => run((d, m) => L.chooseHelper(d, m, f.id, a.responder))}>
+                        <Button size="sm" onClick={() => void run(ops.chooseHelper, [f.id, a.responder])}>
                           {t("choose")}
                         </Button>
                       )
@@ -163,7 +165,7 @@ function FavorInner() {
           )}
           {f.helper && f.status === "open" && <Notice tone="primary">{t("waitingReveal", { name: helper?.displayName ?? tc("someone") })}</Notice>}
           {f.status === "open" && (
-            <Button variant="dangerSoft" className="mt-4" icon={<X className="size-4" />} onClick={() => run((d, m) => L.cancelFavor(d, m, f.id), t("cancelled"))}>
+            <Button variant="dangerSoft" className="mt-4" icon={<X className="size-4" />} onClick={() => void run(ops.cancelFavor, [f.id], t("cancelled"))}>
               {t("cancel")}
             </Button>
           )}
@@ -174,13 +176,13 @@ function FavorInner() {
             <Card className="border-teal/40">
               <CardHeader icon={<HandHeart className="size-5" />} title={t("chosen")} desc={t("chosenYou", { name: requester?.displayName ?? tc("someone") })} />
               <div className="grid gap-2 sm:grid-cols-3">
-                <Button variant="teal" icon={<Phone className="size-5" />} disabled={!me.contacts.phone} onClick={() => run((d, m) => L.revealContact(d, m, f.id, "call"), t("revealed"))}>
+                <Button variant="teal" icon={<Phone className="size-5" />} disabled={!me.contacts.phone} onClick={() => void run(ops.revealContact, [f.id, "call"], t("revealed"))}>
                   {t("revealCall")}
                 </Button>
-                <Button icon={<MessageCircle className="size-5" />} disabled={!me.contacts.whatsapp && !me.contacts.phone} onClick={() => run((d, m) => L.revealContact(d, m, f.id, "whatsapp"), t("revealed"))}>
+                <Button icon={<MessageCircle className="size-5" />} disabled={!me.contacts.whatsapp && !me.contacts.phone} onClick={() => void run(ops.revealContact, [f.id, "whatsapp"], t("revealed"))}>
                   {t("revealWhatsapp")}
                 </Button>
-                <Button variant="outline" icon={<Mail className="size-5" />} disabled={!me.contacts.email} onClick={() => run((d, m) => L.revealContact(d, m, f.id, "email"), t("revealed"))}>
+                <Button variant="outline" icon={<Mail className="size-5" />} disabled={!me.contacts.email} onClick={() => void run(ops.revealContact, [f.id, "email"], t("revealed"))}>
                   {t("revealEmail")}
                 </Button>
               </div>
@@ -213,9 +215,9 @@ function FavorInner() {
       <Dialog open={reporting} onClose={() => setReporting(false)} title={t("report")}>
         <form
           className="space-y-3"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (run((d, m) => L.report(d, m, { targetFavor: f.id, targetAccount: f.requester, reason })) !== undefined) {
+            if ((await run(ops.report, [{ targetFavor: f.id, targetAccount: f.requester, reason }])).ok) {
               setReporting(false);
               setReason("");
             }

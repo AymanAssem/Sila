@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import * as demoStore from "./demo/store";
 import * as remoteStore from "./remote/store";
-import { SilaError, getAccount, personOfAccount } from "./demo/logic";
+import { SilaError, getAccount, getRevealedContact, personOfAccount } from "./demo/logic";
+import { api } from "./supabase";
 import { IS_DEMO } from "./config";
 import type { Op } from "./ops";
-import type { World } from "./model";
+import type { ContactChannel, World } from "./model";
 import { useToast } from "@/components/providers";
 
 const { act } = demoStore;
@@ -79,6 +80,32 @@ export function useOp() {
     },
     [toast, te],
   );
+}
+
+type RevealedContact = { channel: ContactChannel; value: string };
+
+/**
+ * The one channel a helper chose to share, while the 24-hour reveal lasts.
+ * Demo reads it from the browser World; the real backend asks get_revealed_contact(),
+ * because other people's contact rows are never readable directly.
+ */
+export function useRevealedContact(revealId: string | null): RevealedContact | null {
+  const w = useWorld();
+  const [remote, setRemote] = useState<{ id: string; contact: RevealedContact | null } | null>(null);
+  useEffect(() => {
+    if (IS_DEMO || !revealId) return;
+    let live = true;
+    api
+      .getRevealedContact(revealId)
+      .then((c) => live && setRemote({ id: revealId, contact: c?.value ? { channel: c.channel as ContactChannel, value: c.value } : null }))
+      .catch(() => live && setRemote({ id: revealId, contact: null }));
+    return () => {
+      live = false;
+    };
+  }, [revealId]);
+  if (!revealId) return null;
+  if (IS_DEMO) return w ? getRevealedContact(w, w.session.accountId, revealId) : null;
+  return remote?.id === revealId ? remote.contact : null;
 }
 
 export function useNow(intervalMs = 30_000) {
