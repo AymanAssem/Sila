@@ -6,8 +6,9 @@ import { Check, Inbox, Pencil, ShieldCheck, X, Send, Clock, CheckCircle2 } from 
 import { AppShell } from "../AppShell";
 import { Avatar, Badge, Button, Card, EmptyState, Field, PageHeader, Segmented, Select, cx } from "../ui";
 import { KinshipText } from "../shared";
-import { useAction, useMe, useRelTime } from "@/lib/hooks";
+import { useMe, useOp, useRelTime } from "@/lib/hooks";
 import * as L from "@/lib/demo/logic";
+import { removeRelationship, respondRelationship } from "@/lib/ops";
 import type { RelType, Relationship, World } from "@/lib/model";
 
 const TYPES: RelType[] = ["parent", "sibling", "spouse", "friend", "colleague", "neighbor", "other"];
@@ -36,7 +37,7 @@ function RequestsInner() {
   const tr = useTranslations("rel");
   const tc = useTranslations("common");
   const { w, accountId } = useMe();
-  const run = useAction();
+  const run = useOp();
   const rel = useRelTime();
   const params = useSearchParams();
   const [tab, setTab] = useState<"received" | "sent">("received");
@@ -100,13 +101,13 @@ function RequestsInner() {
                         </span>
                       </button>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button size="sm" icon={<Check className="size-4" />} onClick={() => run((d, m) => L.respondRelationship(d, m, r.id, "confirm"), t("confirmed"))}>
+                        <Button size="sm" icon={<Check className="size-4" />} onClick={() => void run(respondRelationship, [r.id, "confirm", undefined], t("confirmed"))}>
                           {t("confirm")}
                         </Button>
                         <Button size="sm" variant="outline" icon={<Pencil className="size-4" />} onClick={() => setSelected(r.id)}>
                           {t("edit")}
                         </Button>
-                        <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => run((d, m) => L.respondRelationship(d, m, r.id, "decline"), t("declined"))}>
+                        <Button size="sm" variant="outline" icon={<X className="size-4" />} onClick={() => void run(respondRelationship, [r.id, "decline", undefined], t("declined"))}>
                           {t("decline")}
                         </Button>
                       </div>
@@ -141,7 +142,7 @@ function RequestsInner() {
                     <span className="block font-semibold">{describe(r)}</span>
                     <span className="block text-sm text-ink-2">{t("waitingFor", { name: waitingFor || tc("someone") })}</span>
                   </span>
-                  <Button variant="ghost" size="sm" onClick={() => run((d, m) => L.removeRelationship(d, m, r.id))}>
+                  <Button variant="ghost" size="sm" onClick={() => void run(removeRelationship, [r.id])}>
                     {tc("cancel")}
                   </Button>
                 </li>
@@ -167,7 +168,7 @@ function ReviewPanel({ r, w, me, correct, setCorrect }: { r: Relationship; w: Wo
   const t = useTranslations("requests");
   const tr = useTranslations("rel");
   const tc = useTranslations("common");
-  const run = useAction();
+  const run = useOp();
   const p = L.personOfAccount(w, r.proposedBy);
   const label = wouldBe(w, me, r);
   const steps = [
@@ -221,13 +222,13 @@ function ReviewPanel({ r, w, me, correct, setCorrect }: { r: Relationship; w: Wo
         </Select>
       </Field>
       <div className="flex flex-col gap-2">
-        <Button size="lg" icon={<Check className="size-5" />} onClick={() => run((d, m) => L.respondRelationship(d, m, r.id, "confirm"), t("confirmed"))}>
+        <Button size="lg" icon={<Check className="size-5" />} onClick={() => void run(respondRelationship, [r.id, "confirm", undefined], t("confirmed"))}>
           {t("confirm")}
         </Button>
-        <Button variant="outline" icon={<Pencil className="size-4" />} onClick={() => run((d, m) => L.respondRelationship(d, m, r.id, "correct", correct), t("corrected"))}>
+        <Button variant="outline" icon={<Pencil className="size-4" />} onClick={() => void run(respondRelationship, [r.id, "correct", correct], t("corrected"))}>
           {t("sendCorrection")}
         </Button>
-        <Button variant="dangerSoft" icon={<X className="size-4" />} onClick={() => run((d, m) => L.respondRelationship(d, m, r.id, "decline"), t("declined"))}>
+        <Button variant="dangerSoft" icon={<X className="size-4" />} onClick={() => void run(respondRelationship, [r.id, "decline", undefined], t("declined"))}>
           {t("decline")}
         </Button>
       </div>

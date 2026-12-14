@@ -23,8 +23,9 @@ import {
 import { AppShell } from "../AppShell";
 import { Avatar, Button, Card, CardHeader, EmptyState, cx } from "../ui";
 import { CirclesMap } from "../CirclesMap";
-import { useAction, useHref, useMe, useRelTime } from "@/lib/hooks";
-import { getAccount, getPerson, incomingRequests, myPeople, personOfAccount, sentRequests, markRead } from "@/lib/demo/logic";
+import { useHref, useMe, useOp, useRelTime } from "@/lib/hooks";
+import { getAccount, getPerson, incomingRequests, myPeople, personOfAccount, sentRequests } from "@/lib/demo/logic";
+import { markRead } from "@/lib/ops";
 import type { Notification, World } from "@/lib/model";
 import { storage } from "@/lib/platform";
 
@@ -114,7 +115,7 @@ function HomeInner() {
   const tn = useTranslations("nav");
   const { w, accountId, person } = useMe();
   const href = useHref();
-  const run = useAction();
+  const run = useOp();
   const rel = useRelTime();
   const items = useItems(w, accountId);
   const [install, setInstall] = useState<BIPEvent | null>(null);
@@ -186,7 +187,7 @@ function HomeInner() {
               title={t("waiting")}
               action={
                 items.length > 0 ? (
-                  <Button variant="ghost" size="sm" onClick={() => run((d, me) => markRead(d, me))}>
+                  <Button variant="ghost" size="sm" onClick={() => void run(markRead, [undefined])}>
                     {t("markAll")}
                   </Button>
                 ) : undefined
@@ -209,7 +210,7 @@ function HomeInner() {
                   <li key={it.n.id}>
                     <Link
                       href={href(it.href)}
-                      onClick={() => run((d, me) => markRead(d, me, it.n.id))}
+                      onClick={() => void run(markRead, [it.n.id])}
                       className="flex min-h-14 items-center gap-3 py-2.5"
                     >
                       <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl [&>svg]:size-5", it.tone)}>{it.icon}</span>
