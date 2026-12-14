@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | M0 Project setup | ✅ | Next.js 16 static export, TS strict, Tailwind v4 tokens, next-intl `ar`/`en`, Vitest, Playwright, ESLint/Prettier, CI. Vercel link pending (deployed to GitHub Pages instead). Husky not added (CI enforces the same checks). |
 | M1 Database & security | ✅ | Schema, indexes, helpers, RLS on every table, signup trigger, seed (generated from the demo world), **124 pgTAP assertions** incl. negative tests. TS types: run `supabase gen types typescript --local > lib/database.types.ts` once the CLI stack is up. |
-| M2 Auth & onboarding | 🟡 | Screens + 18+ gate + E2E done in demo mode (OTP `123456`). Real Supabase phone/Google/Apple auth needs the SMS provider and OAuth clients (owner inputs). `lib/supabase.ts` has the client and typed RPC wrappers. |
+| M2 Auth & onboarding | 🟡 | Screens + 18+ gate + E2E done in demo mode (OTP `123456`). Real Supabase phone/Google/Apple auth needs the SMS provider and OAuth clients (owner inputs). `lib/supabase.ts` has the client and typed RPC wrappers. Data layer for real data started 14 Dec (decision 15): loader, `lib/ops.ts` with 21 operations, Circles screen moved to `useOp`. |
 | M3 Tree, people, relationships | ✅ (demo) | Tree (generations, paternal/maternal, solid/dashed links, zoom, list view), circles map, people, person page, requests (confirm / correct / decline), hide/remove, block, report. |
 | M4 Invites & claiming | ✅ (demo) / ✅ SQL | WhatsApp (bilingual), SMS, copy, share; claim + merge (pgTAP-covered). |
 | M5 Kinship & "How are we related?" | ✅ | 85-code table, normalisation, generated fallback phrases, social paths, 130 unit tests; 15 sample pairs tested; rotating QR, scan page. Native-speaker review of `docs/KINSHIP_TABLE.md` pending. |

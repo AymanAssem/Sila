@@ -124,6 +124,24 @@ test("export and delete account", async ({ page }) => {
   await expect(page).toHaveURL(/welcome/);
 });
 
+test("create, rename and delete a circle", async ({ page }) => {
+  await signInAsDemo(page);
+  await page.goto("/en/circles/");
+  await page.getByRole("button", { name: "New circle" }).click();
+  await page.getByRole("dialog").getByPlaceholder("Circle name").fill("Book club");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const card = page.locator("div", { has: page.getByRole("heading", { name: "Book club" }) }).last();
+  await card.getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("Reading group");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Reading group" })).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.locator("div", { has: page.getByRole("heading", { name: "Reading group" }) }).last().getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { name: "Reading group" })).toHaveCount(0);
+});
+
 for (const path of ["/en/", "/ar/", "/en/tree/", "/en/ask/", "/ar/requests/", "/en/me/"]) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await signInAsDemo(page, path.startsWith("/ar") ? "ar" : "en");

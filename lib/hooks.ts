@@ -1,13 +1,20 @@
 "use client";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { act, getServerWorld, getWorld, subscribe } from "./demo/store";
+import * as demoStore from "./demo/store";
+import * as remoteStore from "./remote/store";
 import { SilaError, getAccount, personOfAccount } from "./demo/logic";
+import { IS_DEMO } from "./config";
+import type { Op } from "./ops";
 import type { World } from "./model";
 import { useToast } from "@/components/providers";
 
+const { act } = demoStore;
+/** Demo mode reads the browser World; with Supabase configured, the user's real rows. */
+const store = IS_DEMO ? demoStore : remoteStore;
+
 export function useWorld(): World | null {
-  return useSyncExternalStore(subscribe, getWorld, getServerWorld);
+  return useSyncExternalStore(store.subscribe, store.getWorld, store.getServerWorld);
 }
 
 export function useMe() {
@@ -38,6 +45,36 @@ export function useAction() {
         toast(te.has(code) ? te(code) : te("unknown"), "error");
         if (!(e instanceof SilaError)) console.error(e);
         return undefined;
+      }
+    },
+    [toast, te],
+  );
+}
+
+export type OpResult<R> = { ok: true; value: R } | { ok: false };
+
+/**
+ * Runs an operation from lib/ops.ts on whichever backend is active and shows a
+ * translated toast on success or failure. Resolves to `{ ok, value }`, so an operation
+ * that returns nothing still reads as a success.
+ * New and migrated screens use this; `useAction` is the demo-only path being retired.
+ */
+export function useOp() {
+  const toast = useToast();
+  const te = useTranslations("errors");
+  return useCallback(
+    async <A extends unknown[], R>(o: Op<A, R>, args: A, success?: string): Promise<OpResult<R>> => {
+      try {
+        const r = IS_DEMO ? act((d, me) => o.demo(d, me, ...args)) : await o.remote(...args);
+        if (!IS_DEMO) await remoteStore.refresh();
+        if (success) toast(success);
+        return { ok: true, value: r };
+      } catch (e) {
+        const code = e instanceof SilaError ? e.code : e instanceof Error && "code" in e && typeof e.code === "string" ? e.code : "unknown";
+        toast(te.has(code) ? te(code) : te("unknown"), "error");
+        if (!(e instanceof SilaError)) console.error(`${o.name} failed`);
+        if (!IS_DEMO) void remoteStore.refresh();
+        return { ok: false };
       }
     },
     [toast, te],

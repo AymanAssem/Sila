@@ -6,8 +6,9 @@ import { AppShell } from "../AppShell";
 import { Avatar, Button, Card, Dialog, EmptyState, Input, PageHeader, Segmented } from "../ui";
 import { CirclesMap } from "../CirclesMap";
 import { PersonRowLink, useCircleName } from "../shared";
-import { useAction, useMe } from "@/lib/hooks";
-import { createCircle, deleteCircle, myPeople, renameCircle, setCircleMember } from "@/lib/demo/logic";
+import { useMe, useOp } from "@/lib/hooks";
+import { myPeople } from "@/lib/demo/logic";
+import { createCircle, deleteCircle, renameCircle, setCircleMember } from "@/lib/ops";
 import type { Circle } from "@/lib/model";
 
 const ICON: Record<Circle["kind"], React.ReactNode> = {
@@ -29,7 +30,7 @@ function CirclesInner() {
   const t = useTranslations("circles");
   const tc = useTranslations("common");
   const { w, accountId } = useMe();
-  const run = useAction();
+  const run = useOp();
   const name = useCircleName();
   const [view, setView] = useState<"map" | "list">("map");
   const [creating, setCreating] = useState(false);
@@ -107,7 +108,7 @@ function CirclesInner() {
                       size="sm"
                       aria-label={tc("delete")}
                       onClick={() => {
-                        if (confirm(t("deleteConfirm"))) run((d, me) => deleteCircle(d, me, c.id));
+                        if (confirm(t("deleteConfirm"))) void run(deleteCircle, [c.id]);
                       }}
                     >
                       <Trash2 className="size-4" />
@@ -143,9 +144,9 @@ function CirclesInner() {
 
       <Dialog open={creating} onClose={() => setCreating(false)} title={t("new")}>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (run((d, me) => createCircle(d, me, newName))) {
+            if ((await run(createCircle, [newName])).ok) {
               setNewName("");
               setCreating(false);
             }
@@ -161,9 +162,9 @@ function CirclesInner() {
 
       <Dialog open={!!editing} onClose={() => setEditing(null)} title={t("rename")}>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (editing && run((d, me) => renameCircle(d, me, editing.id, rename)) !== undefined) setEditing(null);
+            if (editing && (await run(renameCircle, [editing.id, rename])).ok) setEditing(null);
           }}
           className="space-y-3"
         >
@@ -190,7 +191,7 @@ function CirclesInner() {
                       type="checkbox"
                       className="size-5"
                       checked={on}
-                      onChange={(e) => members && run((d, me) => setCircleMember(d, me, members.id, p.person.id, e.target.checked))}
+                      onChange={(e) => members && void run(setCircleMember, [members.id, p.person.id, e.target.checked])}
                     />
                   </label>
                 </li>
